@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI GOD COSMIC ULTIMATE</title>
+
+<style>
+body{margin:0;font-family:Arial,system-ui;background:#f7f9fc}
+header{padding:15px;text-align:center;background:#eef2ff}
+#chat{padding:10px;height:30vh;overflow-y:auto;border:1px solid #ccc;margin:10px;border-radius:12px}
+.msg{margin:5px 0;padding:10px;border-radius:10px}
+.user{background:#dbeafe;text-align:right}
+.bot{background:#e5e7eb}
+.controls{display:flex;gap:5px;padding:10px;flex-wrap:wrap}
+input,button,select{padding:8px;border-radius:8px;border:1px solid #ccc;font-size:14px}
+button{background:#4f46e5;color:#fff;cursor:pointer}
+#gallery{display:flex;flex-wrap:wrap;gap:10px;margin:10px}
+#gallery img{width:100px;border-radius:8px;cursor:pointer}
+#oracle{display:flex;flex-wrap:wrap;gap:10px;margin:10px}
+#oracle img{width:120px;border-radius:8px;cursor:pointer}
+#oracle-meaning{margin:10px;font-size:14px;color:#333}
+</style>
+</head>
+<body>
+
+<header><h2>🤖 AI GOD COSMIC ULTIMATE</h2></header>
+
+<div id="chat"></div>
+
+<div class="controls">
+  <select id="lang">
+    <option value="ru-RU">Русский</option>
+    <option value="en-US">English</option>
+    <option value="zh-CN">中文</option>
+    <option value="ja-JP">日本語</option>
+    <option value="ko-KR">한국어</option>
+    <option value="hi-IN">हिंदी</option>
+    <option value="fr-FR">Français</option>
+    <option value="de-DE">Deutsch</option>
+    <option value="es-ES">Español</option>
+    <option value="pt-BR">Português</option>
+    <option value="ar-SA">العربية</option>
+  </select>
+  <button onclick="voice()">🎤 Говорить</button>
+  <input id="userInput" type="text" placeholder="Напиши сообщение..." style="flex:1"/>
+  <button onclick="sendText()">➡️ Отправить</button>
+</div>
+
+<h3>🎨 Галерея изображений</h3>
+<div id="gallery"></div>
+
+<h3>🔮 AI Оракул</h3>
+<div class="oracle-controls">
+  <button onclick="drawTarot()">Таро</button>
+  <button onclick="drawRunes()">Руны</button>
+  <button onclick="drawIChing()">Книга Перемен</button>
+</div>
+<div id="oracle"></div>
+<div id="oracle-meaning"></div>
+
+<script>
+const chat = document.getElementById("chat");
+const gallery = document.getElementById("gallery");
+const oracleDiv = document.getElementById("oracle");
+const oracleMeaning = document.getElementById("oracle-meaning");
+
+/* ---------- ЧАТ ---------- */
+function add(text, cls){
+  const d=document.createElement("div");
+  d.className="msg "+cls;
+  d.textContent=text;
+  chat.appendChild(d);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+/* ---------- VOICE INPUT ---------- */
+function voice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert("Голос не поддерживается");return;}
+  const r=new SR();
+  r.lang=document.getElementById("lang").value;
+  r.onresult=e=>send(e.results[0][0].transcript);
+  r.start();
+}
+
+/* ---------- SEND TEXT ---------- */
+function sendText(){
+  const input=document.getElementById("userInput");
+  if(input.value.trim()==="")return;
+  send(input.value);
+  input.value="";
+}
+
+/* ---------- SEND TO GPT ---------- */
+async function send(text){
+  add(text,"user");
+  /* Запоминаем диалог на неделю */
+  let history=JSON.parse(localStorage.getItem("chatHistory")||"[]");
+  history.push({text,role:"user",time:Date.now()});
+  localStorage.setItem("chatHistory",JSON.stringify(history));
+
+  const res=await fetch("/api/chat",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({message:text,lang:document.getElementById("lang").value})
+  });
+  const data=await res.json();
+  add(data.reply,"bot");
+  speak(data.reply);
+
+  history.push({text:data.reply,role:"bot",time:Date.now()});
+  localStorage.setItem("chatHistory",JSON.stringify(history));
+
+  /* Очистка старых сообщений старше 7 дней */
+  const week=7*24*60*60*1000;
+  history=history.filter(m=>Date.now()-m.time<week);
+  localStorage.setItem("chatHistory",JSON.stringify(history));
+}
+
+/* ---------- VOICE OUTPUT ---------- */
+function speak(text){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=document.getElementById("lang").value;
+  u.rate=1;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- ORACLE ---------- */
+const tarotCards=[
+  {img:"assets/tarot/0.jpg",meaning:"Шут: новый путь"},
+  {img:"assets/tarot/1.jpg",meaning:"Маг: энергия и действия"},
+  // Добавь остальные
+];
+function drawTarot(){
+  oracleDiv.innerHTML="";oracleMeaning.innerHTML="";
+  const card=tarotCards[Math.floor(Math.random()*tarotCards.length)];
+  const img=document.createElement("img");img.src=card.img;
+  img.onclick=()=>oracleMeaning.textContent=card.meaning;
+  oracleDiv.appendChild(img);
+}
+const runes=[
+  {img:"assets/runes/fehu.png",meaning:"Феху: богатство"},
+  {img:"assets/runes/uruz.png",meaning:"Уруз: сила"},
+];
+function drawRunes(){
+  oracleDiv.innerHTML="";oracleMeaning.innerHTML="";
+  const rune=runes[Math.floor(Math.random()*runes.length)];
+  const img=document.createElement("img");img.src=rune.img;
+  img.onclick=()=>oracleMeaning.textContent=rune.meaning;
+  oracleDiv.appendChild(img);
+}
+const iChing=[
+  {img:"assets/iChing/1.png",meaning:"Гекс 1: Творчество"},
+  {img:"assets/iChing/2.png",meaning:"Гекс 2: Принятие"},
+];
+function drawIChing(){
+  oracleDiv.innerHTML="";oracleMeaning.innerHTML="";
+  const hex=iChing[Math.floor(Math.random()*iChing.length)];
+  const img=document.createElement("img");img.src=hex.img;
+  img.onclick=()=>oracleMeaning.textContent=hex.meaning;
+  oracleDiv.appendChild(img);
+}
+
+/* ---------- Галерея ---------- */
+function addImage(src){
+  const img=document.createElement("img");img.src=src;
+  img.onclick=()=>window.open(src,"_blank");
+  gallery.appendChild(img);
+}
+</script>
+
+</body>
+</html>
